@@ -16,29 +16,32 @@ module Mikrotik
       @port = port || (ssl ? 443 : 80)
     end
 
-    # GET request to RouterOS REST API
+    # --- HTTP methods ---
+
     def get(path)
-      uri = build_uri(path)
-      http = build_http(uri)
-
-      request = Net::HTTP::Get.new(uri)
-      request.basic_auth(@username, @password)
-
-      response = http.request(request)
-
-      case response.code.to_i
-      when 200
-        JSON.parse(response.body)
-      when 401
-        raise AuthError, "Authentication failed for #{@host}"
-      else
-        raise Error, "HTTP #{response.code}: #{response.body.truncate(200)}"
-      end
-    rescue Errno::ECONNREFUSED, Errno::ETIMEDOUT, SocketError => e
-      raise ConnectionError, "Cannot connect to #{@host}:#{@port} - #{e.message}"
+      request_json(Net::HTTP::Get.new(build_uri(path)))
     end
 
-    # --- Convenience methods ---
+    def put(path, data = {})
+      req = Net::HTTP::Put.new(build_uri(path))
+      req.body = data.to_json
+      req.content_type = "application/json"
+      request_json(req)
+    end
+
+    def patch(path, data = {})
+      req = Net::HTTP::Patch.new(build_uri(path))
+      req.body = data.to_json
+      req.content_type = "application/json"
+      request_json(req)
+    end
+
+    def delete(path)
+      req = Net::HTTP::Delete.new(build_uri(path))
+      request_json(req)
+    end
+
+    # --- Read methods ---
 
     def system_info
       get("/rest/system/resource")
@@ -58,12 +61,12 @@ module Mikrotik
       get("/rest/ip/address")
     end
 
-    def wireless_interfaces
-      get("/rest/interface/wireless")
+    def ip_pools
+      get("/rest/ip/pool")
     end
 
-    def bridge_interfaces
-      get("/rest/interface/bridge")
+    def dhcp_networks
+      get("/rest/ip/dhcp-server/network")
     end
 
     def routes
@@ -90,9 +93,73 @@ module Mikrotik
       get("/rest/interface/wireguard/peers")
     end
 
+    def bridge_interfaces
+      get("/rest/interface/bridge")
+    end
+
+    # --- Write methods ---
+
+    def create_ip_pool(name:, ranges:, comment: nil)
+      data = { name: name, ranges: ranges }
+      data[:comment] = comment if comment
+      put("/rest/ip/pool", data)
+    end
+
+    def update_ip_pool(id, ranges:, comment: nil)
+      data = { ranges: ranges }
+      data[:comment] = comment if comment
+      patch("/rest/ip/pool/#{id}", data)
+    end
+
+    def delete_ip_pool(id)
+      delete("/rest/ip/pool/#{id}")
+    end
+
+    def add_ip_address(address:, interface:, comment: nil)
+      data = { address: address, interface: interface }
+      data[:comment] = comment if comment
+      put("/rest/ip/address", data)
+    end
+
+    def delete_ip_address(id)
+      delete("/rest/ip/address/#{id}")
+    end
+
+    def create_dhcp_network(address:, gateway:, dns_server: nil, comment: nil)
+      data = { address: address, gateway: gateway }
+      data[:dns_server] = dns_server if dns_server
+      data[:comment] = comment if comment
+      put("/rest/ip/dhcp-server/network", data)
+    end
+
+    def delete_dhcp_network(id)
+      delete("/rest/ip/dhcp-server/network/#{id}")
+    end
+
+    def set_interface_disabled(name, disabled)
+      patch("/rest/interface/#{name}", disabled: disabled.to_s)
+    end
+
     private
 
-    def build_uri(path)
+    def request_json(request)
+      request.basic_auth(@username, @password)
+      response = build_http(build_uri("/")).request(request)
+
+      case response.code.to_i
+      when 200, 201, 204
+        body = response.body&.strip
+        body.nil? || body.empty? ? nil : JSON.parse(body)
+      when 401
+        raise AuthError, "Authentication failed for #{@host}"
+      else
+        raise Error, "HTTP #{response.code}: #{response.body.to_s.truncate(200)}"
+      end
+    rescue Errno::ECONNREFUSED, Errno::ETIMEDOUT, SocketError => e
+      raise ConnectionError, "Cannot connect to #{@host}:#{@port} - #{e.message}"
+    end
+
+    def build_uri(path = nil)
       scheme = @ssl ? "https" : "http"
       URI("#{scheme}://#{@host}:#{@port}#{path}")
     end

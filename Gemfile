@@ -5,7 +5,6 @@ gem "rails", "~> 7.2.3"
 # The original asset pipeline for Rails [https://github.com/rails/sprockets-rails]
 gem "sprockets-rails"
 # Use sqlite3 as the database for Active Record
-gem "sqlite3", ">= 1.4"
 # Use the Puma web server [https://github.com/puma/puma]
 gem "puma", ">= 5.0"
 # Bundle and transpile JavaScript [https://github.com/rails/jsbundling-rails]
@@ -56,3 +55,10 @@ end
 gem "devise", "~> 5.0"
 
 gem "net-ssh", "~> 7.3"
+
+gem "rufus-scheduler", "~> 3.9"
+
+gem "pg", "~> 1.6"
+
+gem "faraday", "~> 2.14"
+gem "faraday-retry", "~> 2.4"

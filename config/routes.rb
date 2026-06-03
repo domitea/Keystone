@@ -10,6 +10,8 @@ Rails.application.routes.draw do
       post :fetch_all
     end
     member do
+      get :live
+      get :interfaces_stream, to: "interfaces_stream#stream"
       post :fetch_info
     end
   end

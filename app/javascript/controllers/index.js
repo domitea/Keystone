@@ -4,5 +4,11 @@
 
 import { application } from "./application"
 
+import DeviceStreamController from "./device_stream_controller"
+application.register("device-stream", DeviceStreamController)
+
+import FetchInfoController from "./fetch_info_controller"
+application.register("fetch-info", FetchInfoController)
+
 import HelloController from "./hello_controller"
 application.register("hello", HelloController)

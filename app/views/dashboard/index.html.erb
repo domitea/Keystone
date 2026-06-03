@@ -1,6 +1,17 @@
 <h1 class="text-2xl font-bold mb-6">Dashboard</h1>
 
 <% if user_signed_in? %>
+  <% overlaps = IpRange.overlapping_pairs %>
+  <% if overlaps.any? %>
+    <div class="alert alert-warning mb-4">
+      <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L4.082 16.5c-.77.833.192 2.5 1.732 2.5z"/></svg>
+      <span><strong>IP Range Overlap!</strong> 
+        <%= overlaps.map { |a,b| "#{a.range} (#{a.network&.site&.name}) ↔ #{b.range} (#{b.network&.site&.name})" }.join(" · ") %>
+        — <%= link_to "Review", ip_ranges_path, class: "link font-bold" %>
+      </span>
+    </div>
+  <% end %>
+
   <!-- Stat cards -->
   <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
     <%= link_to sites_path, class: "card bg-primary text-primary-content shadow hover:shadow-lg transition-shadow" do %>
@@ -56,11 +67,19 @@
 
     <div class="card bg-base-100 shadow">
       <div class="card-body">
-        <div class="flex items-center justify-between">
+        <div class="flex items-center justify-between mb-2">
           <h2 class="card-title text-lg">MikroTik Status</h2>
-          <% if Device.mikrotik.any? %>
-            <%= button_to "Refresh All", fetch_all_devices_path, method: :post, class: "btn btn-sm btn-outline btn-primary" %>
-          <% end %>
+          <div class="flex items-center gap-2">
+            <% if File.exist?(Rails.root.join("tmp/last_auto_poll")) %>
+              <% last_poll = Time.parse(File.read(Rails.root.join("tmp/last_auto_poll"))) rescue nil %>
+              <span class="text-xs text-base-content/50">
+                ↻ auto: <%= last_poll ? time_ago_in_words(last_poll) + " ago" : "pending" %>
+              </span>
+            <% end %>
+            <% if Device.mikrotik.any? %>
+              <%= button_to "Refresh All", fetch_all_devices_path, method: :post, class: "btn btn-sm btn-outline btn-primary" %>
+            <% end %>
+          </div>
         </div>
         <% mikrotiks = Device.mikrotik %>
         <% if mikrotiks.any? %>

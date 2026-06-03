@@ -10,39 +10,40 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.2].define(version: 2026_06_03_073602) do
+ActiveRecord::Schema[7.2].define(version: 2026_06_03_115658) do
+  # These are extensions that must be enabled in order to support this database
+  enable_extension "plpgsql"
+
   create_table "credentials", force: :cascade do |t|
     t.string "name"
     t.string "username"
-    t.string "password"
-    t.string "api_token"
-    t.text "ssh_key"
+    t.string "password_encrypted"
+    t.string "api_token_encrypted"
+    t.text "ssh_key_encrypted"
     t.integer "credential_type"
+    t.integer "port"
+    t.boolean "use_ssl"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
-    t.boolean "use_ssl"
-    t.integer "port"
   end
 
   create_table "devices", force: :cascade do |t|
     t.string "name"
     t.string "host"
     t.integer "device_type"
-    t.integer "site_id", null: false
-    t.integer "credential_id", null: false
+    t.bigint "site_id", null: false
+    t.bigint "credential_id"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
-    t.json "system_data"
+    t.jsonb "system_data"
     t.datetime "last_seen_at"
-    t.string "device_model"
-    t.string "version"
     t.index ["credential_id"], name: "index_devices_on_credential_id"
     t.index ["site_id"], name: "index_devices_on_site_id"
   end
 
   create_table "ip_ranges", force: :cascade do |t|
     t.string "range"
-    t.integer "network_id", null: false
+    t.bigint "network_id", null: false
     t.string "description"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
@@ -51,8 +52,8 @@ ActiveRecord::Schema[7.2].define(version: 2026_06_03_073602) do
 
   create_table "links", force: :cascade do |t|
     t.string "name"
-    t.integer "site_a_id", null: false
-    t.integer "site_b_id", null: false
+    t.bigint "site_a_id", null: false
+    t.bigint "site_b_id", null: false
     t.integer "link_type"
     t.string "description"
     t.datetime "created_at", null: false
@@ -64,7 +65,7 @@ ActiveRecord::Schema[7.2].define(version: 2026_06_03_073602) do
   create_table "networks", force: :cascade do |t|
     t.string "name"
     t.integer "vlan_id"
-    t.integer "site_id", null: false
+    t.bigint "site_id", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["site_id"], name: "index_networks_on_site_id"
@@ -78,7 +79,7 @@ ActiveRecord::Schema[7.2].define(version: 2026_06_03_073602) do
 
   create_table "sites", force: :cascade do |t|
     t.string "name"
-    t.integer "organization_id", null: false
+    t.bigint "organization_id", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["organization_id"], name: "index_sites_on_organization_id"
@@ -92,7 +93,7 @@ ActiveRecord::Schema[7.2].define(version: 2026_06_03_073602) do
     t.datetime "remember_created_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
-    t.integer "organization_id"
+    t.bigint "organization_id"
     t.index ["email"], name: "index_users_on_email", unique: true
     t.index ["organization_id"], name: "index_users_on_organization_id"
     t.index ["reset_password_token"], name: "index_users_on_reset_password_token", unique: true

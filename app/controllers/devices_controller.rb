@@ -1,43 +1,48 @@
 class DevicesController < ApplicationController
-  before_action :set_device, only: %i[ show edit update destroy fetch_info ]
+  before_action :set_device, only: %i[ show edit update destroy fetch_info live ]
 
-  # GET /devices or /devices.json
+  # GET /devices
   def index
-    @devices = Device.all
+    @devices = Device.includes(:site, :credential).all
   end
 
-  # POST /devices/fetch_all
-  def fetch_all
-    devices = Device.mikrotik
-    results = { success: 0, failed: 0, errors: [] }
+  # GET /devices/1
+  def show
+  end
 
-    devices.each do |device|
-      begin
-        device.fetch_info!
-        results[:success] += 1
-      rescue => e
-        results[:failed] += 1
-        results[:errors] << "#{device.name}: #{e.message}"
-      end
+  # GET /devices/1/live — SSE stream page
+  def live
+    unless @device.mikrotik? && @device.credential&.username.present?
+      redirect_to @device, alert: "Live monitoring requires a MikroTik device with credentials."
     end
-
-    notice = "Refreshed #{results[:success]} devices"
-    notice += " (#{results[:failed]} failed)" if results[:failed] > 0
-    alert = results[:errors].join(", ") if results[:errors].any?
-
-    redirect_to devices_path, notice: notice, alert: alert
   end
 
   # POST /devices/1/fetch_info
   def fetch_info
-    @device.fetch_info!
-    redirect_to @device, notice: "Device info refreshed successfully."
-  rescue Mikrotik::Error => e
-    redirect_to @device, alert: "Failed to fetch: #{e.message}"
-  end
+    api = build_api(@device)
+    identity = api.system_identity
+    identity = identity.first if identity.is_a?(Array)
+    resources = api.system_resource
+    resources = resources.first if resources.is_a?(Array)
+    interfaces = api.interfaces
 
-  # GET /devices/1 or /devices/1.json
-  def show
+    @device.update!(
+      system_data: {
+        identity: identity["name"],
+        version: resources["version"],
+        uptime: resources["uptime"],
+        cpu_load: resources["cpu-load"],
+        free_memory: resources["free-memory"],
+        total_memory: resources["total-memory"],
+        platform: resources["platform"],
+        interfaces: interfaces
+      },
+      last_seen_at: Time.current
+    )
+
+    redirect_to @device, notice: "Device info refreshed."
+  rescue MikrotikApi::Error => e
+    redirect_to @device, alert: "Failed: #{e.message}"
   end
 
   # GET /devices/new
@@ -49,52 +54,99 @@ class DevicesController < ApplicationController
   def edit
   end
 
-  # POST /devices or /devices.json
+  # POST /devices
   def create
     @device = Device.new(device_params)
 
-    respond_to do |format|
-      if @device.save
-        format.html { redirect_to @device, notice: "Device was successfully created." }
-        format.json { render :show, status: :created, location: @device }
-      else
-        format.html { render :new, status: :unprocessable_content }
-        format.json { render json: @device.errors, status: :unprocessable_content }
-      end
+    if @device.save
+      redirect_to @device, notice: "Device was successfully created."
+    else
+      render :new, status: :unprocessable_content
     end
   end
 
-  # PATCH/PUT /devices/1 or /devices/1.json
+  # PATCH/PUT /devices/1
   def update
-    respond_to do |format|
-      if @device.update(device_params)
-        format.html { redirect_to @device, notice: "Device was successfully updated.", status: :see_other }
-        format.json { render :show, status: :ok, location: @device }
-      else
-        format.html { render :edit, status: :unprocessable_content }
-        format.json { render json: @device.errors, status: :unprocessable_content }
-      end
+    if @device.update(device_params)
+      redirect_to @device, notice: "Device was successfully updated.", status: :see_other
+    else
+      render :edit, status: :unprocessable_content
     end
   end
 
-  # DELETE /devices/1 or /devices/1.json
+  # DELETE /devices/1
   def destroy
     @device.destroy!
+    redirect_to devices_path, notice: "Device was successfully destroyed.", status: :see_other
+  end
 
-    respond_to do |format|
-      format.html { redirect_to devices_path, notice: "Device was successfully destroyed.", status: :see_other }
-      format.json { head :no_content }
+  # POST /devices/fetch_all
+  def fetch_all
+    Device.mikrotik.each do |device|
+      fetch_device_info(device)
     end
+    redirect_to root_path, notice: "Info refreshed for all MikroTik devices."
   end
 
   private
-    # Use callbacks to share common setup or constraints between actions.
-    def set_device
-      @device = Device.find(params[:id])
-    end
 
-    # Only allow a list of trusted parameters through.
-    def device_params
-      params.require(:device).permit(:name, :host, :device_type, :site_id, :credential_id)
+  def fetch_device_info(device)
+    api = build_api(device)
+    identity = api.system_identity
+    identity = identity.first if identity.is_a?(Array)
+    resources = api.system_resource
+    resources = resources.first if resources.is_a?(Array)
+
+    interfaces = api.interfaces
+
+    device.update!(
+      system_data: {
+        identity: identity["name"],
+        version: resources["version"],
+        uptime: resources["uptime"],
+        cpu_load: resources["cpu-load"],
+        free_memory: resources["free-memory"],
+        total_memory: resources["total-memory"],
+        platform: resources["platform"],
+        interfaces: interfaces
+      },
+      last_seen_at: Time.current
+    )
+  rescue MikrotikApi::Error
+    # skip devices that fail
+  end
+
+  def set_device
+    @device = Device.find(params[:id])
+  end
+
+  def build_api(device)
+    cred = device.credential
+    MikrotikApi.new(
+      host: device.host,
+      username: cred.username,
+      password: cred.password,
+      port: cred.port,
+      use_ssl: cred.use_ssl?
+    )
+  end
+
+  def parse_uptime(uptime_str)
+    return unless uptime_str
+    # RouterOS uptime format: "1d02:34:56" or "02:34:56"
+    if uptime_str.include?("d")
+      days, time = uptime_str.split("d")
+      h, m, s = time.split(":").map(&:to_i)
+      days.to_i.days + h.hours + m.minutes + s.seconds
+    else
+      h, m, s = uptime_str.split(":").map(&:to_i)
+      h.hours + m.minutes + s.seconds
     end
+  rescue
+    0
+  end
+
+  def device_params
+    params.require(:device).permit(:name, :host, :device_type, :site_id, :credential_id)
+  end
 end

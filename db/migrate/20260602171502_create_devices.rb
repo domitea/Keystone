@@ -5,7 +5,7 @@ class CreateDevices < ActiveRecord::Migration[7.2]
       t.string :host
       t.integer :device_type
       t.references :site, null: false, foreign_key: true
-      t.references :credential, null: false, foreign_key: true
+      t.references :credential, null: true, foreign_key: true
 
       t.timestamps
     end
