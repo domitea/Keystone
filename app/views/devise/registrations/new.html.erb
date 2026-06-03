@@ -1,0 +1,53 @@
+<div class="hero min-h-[80vh]">
+  <div class="hero-content flex-col lg:flex-row-reverse gap-12">
+    <div class="text-center lg:text-left max-w-md">
+      <h1 class="text-5xl font-bold">
+        <span class="text-primary">Keys</span><span>tone</span>
+      </h1>
+      <p class="py-6 text-base-content/70">
+        Create your account and start managing your network devices.
+      </p>
+    </div>
+    <div class="card bg-base-100 shadow-xl w-full max-w-sm shrink-0">
+      <%= form_for(resource, as: resource_name, url: registration_path(resource_name), html: { class: "card-body" }) do |f| %>
+        <h2 class="card-title text-2xl mb-2">Sign up</h2>
+
+        <%= render "devise/shared/error_messages", resource: resource %>
+
+        <div class="form-control">
+          <%= f.label :email, class: "label" do %>
+            <span class="label-text">Email</span>
+          <% end %>
+          <%= f.email_field :email, autofocus: true, autocomplete: "email", class: "input input-bordered", placeholder: "admin@example.com" %>
+        </div>
+
+        <div class="form-control mt-2">
+          <%= f.label :password, class: "label" do %>
+            <span class="label-text">
+              Password
+              <% if @minimum_password_length %>
+                <span class="label-text-alt">(<%= @minimum_password_length %> characters minimum)</span>
+              <% end %>
+            </span>
+          <% end %>
+          <%= f.password_field :password, autocomplete: "new-password", class: "input input-bordered", placeholder: "••••••••" %>
+        </div>
+
+        <div class="form-control mt-2">
+          <%= f.label :password_confirmation, class: "label" do %>
+            <span class="label-text">Confirm password</span>
+          <% end %>
+          <%= f.password_field :password_confirmation, autocomplete: "new-password", class: "input input-bordered", placeholder: "••••••••" %>
+        </div>
+
+        <div class="form-control mt-4">
+          <%= f.submit "Sign up", class: "btn btn-primary" %>
+        </div>
+
+        <div class="text-center text-sm mt-4">
+          <%= render "devise/shared/links" %>
+        </div>
+      <% end %>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,37 @@
+<div class="flex items-center justify-between mb-6">
+  <h1 class="text-2xl font-bold">Links</h1>
+  <%= link_to "New Link", new_link_path, class: "btn btn-primary" %>
+</div>
+
+<div class="overflow-x-auto bg-base-100 rounded-box shadow">
+  <table class="table">
+    <thead>
+      <tr>
+        <th>Name</th>
+        <th>Site A → Site B</th>
+        <th>Type</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      <% @links.each do |link| %>
+        <tr class="hover">
+          <td class="font-medium"><%= link.name %></td>
+          <td><%= link.site_a&.name %> → <%= link.site_b&.name %></td>
+          <td><span class="badge"><%= link.link_type %></span></td>
+          <td>
+            <div class="join">
+              <%= link_to "View", link, class: "join-item btn btn-sm btn-ghost" %>
+              <%= link_to "Edit", edit_link_path(link), class: "join-item btn btn-sm btn-ghost" %>
+            </div>
+          </td>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+  <% if @links.empty? %>
+    <div class="text-center py-12 text-base-content/50">
+      <p>No links yet. <%= link_to "Create one", new_link_path, class: "link link-primary" %>.</p>
+    </div>
+  <% end %>
+</div>

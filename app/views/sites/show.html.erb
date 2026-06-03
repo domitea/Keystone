@@ -1,0 +1,90 @@
+<div class="mb-6">
+  <%= link_to sites_path, class: "btn btn-ghost btn-sm gap-2" do %>
+    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
+    Back to Sites
+  <% end %>
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+  <!-- Site info -->
+  <div class="lg:col-span-1">
+    <div class="card bg-base-100 shadow">
+      <div class="card-body">
+        <div class="flex items-center justify-between">
+          <h1 class="card-title text-xl"><%= @site.name %></h1>
+          <div class="join">
+            <%= link_to "Edit", edit_site_path(@site), class: "join-item btn btn-sm btn-outline" %>
+          </div>
+        </div>
+        <div class="text-sm text-base-content/70 space-y-1 mt-2">
+          <p><span class="font-medium">Organization:</span> <%= @site.organization&.name || "-" %></p>
+          <p><span class="font-medium">Created:</span> <%= @site.created_at.strftime("%d.%m.%Y") %></p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Links -->
+    <div class="card bg-base-100 shadow mt-4">
+      <div class="card-body">
+        <h2 class="card-title text-lg">Links</h2>
+        <% if @site.links.any? %>
+          <ul class="list bg-base-100 rounded-box">
+            <% @site.links.each do |link| %>
+              <li class="list-row">
+                <div class="text-xs font-mono"><%= link.name %></div>
+                <span class="badge badge-sm"><%= link.link_type %></span>
+              </li>
+            <% end %>
+          </ul>
+        <% else %>
+          <p class="text-sm text-base-content/50">No links configured.</p>
+        <% end %>
+      </div>
+    </div>
+  </div>
+
+  <!-- Devices -->
+  <div class="lg:col-span-2">
+    <div class="card bg-base-100 shadow">
+      <div class="card-body">
+        <div class="flex items-center justify-between">
+          <h2 class="card-title text-lg">Devices</h2>
+          <%= link_to new_device_path(device: { site_id: @site.id }), class: "btn btn-sm btn-primary" do %>
+            Add Device
+          <% end %>
+        </div>
+
+        <% if @site.devices.any? %>
+          <div class="overflow-x-auto mt-4">
+            <table class="table table-sm">
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  <th>Type</th>
+                  <th>Host</th>
+                  <th>Last Seen</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody>
+                <% @site.devices.each do |device| %>
+                  <tr class="hover">
+                    <td><%= link_to device.name, device, class: "link link-primary font-medium" %></td>
+                    <td><span class="badge badge-sm"><%= device.device_type %></span></td>
+                    <td><code class="text-xs"><%= device.host %></code></td>
+                    <td><%= device.last_seen_at&.strftime("%d.%m. %H:%M") || "-" %></td>
+                    <td>
+                      <%= link_to "View", device, class: "btn btn-xs btn-ghost" %>
+                    </td>
+                  </tr>
+                <% end %>
+              </tbody>
+            </table>
+          </div>
+        <% else %>
+          <p class="text-sm text-base-content/50 mt-2">No devices in this site yet.</p>
+        <% end %>
+      </div>
+    </div>
+  </div>
+</div>

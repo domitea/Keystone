@@ -1,0 +1,52 @@
+<div class="flex items-center justify-between mb-6">
+  <h1 class="text-2xl font-bold">Sites</h1>
+  <%= link_to "New Site", new_site_path, class: "btn btn-primary" %>
+</div>
+
+<div class="overflow-x-auto bg-base-100 rounded-box shadow">
+  <table class="table">
+    <thead>
+      <tr>
+        <th>Name</th>
+        <th>Organization</th>
+        <th>Devices</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      <% @sites.each do |site| %>
+        <tr class="hover">
+          <td>
+            <div class="flex items-center gap-3">
+              <div class="avatar placeholder">
+                <div class="bg-neutral text-neutral-content rounded-btn w-8">
+                  <span class="text-xs"><%= site.name[0].upcase %></span>
+                </div>
+              </div>
+              <div>
+                <div class="font-bold"><%= site.name %></div>
+              </div>
+            </div>
+          </td>
+          <td><%= site.organization&.name || "-" %></td>
+          <td><span class="badge badge-ghost"><%= site.devices.count %></span></td>
+          <td class="text-right">
+            <div class="join">
+              <%= link_to "View", site, class: "join-item btn btn-sm btn-ghost" %>
+              <%= link_to "Edit", edit_site_path(site), class: "join-item btn btn-sm btn-ghost" %>
+              <%= button_to "Delete", site, method: :delete, class: "join-item btn btn-sm btn-ghost text-error",
+                    data: { turbo_confirm: "Delete #{site.name}?" } %>
+            </div>
+          </td>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+
+  <% if @sites.empty? %>
+    <div class="text-center py-12 text-base-content/50">
+      <svg xmlns="http://www.w3.org/2000/svg" class="h-12 w-12 mx-auto mb-3 opacity-30" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+      <p>No sites yet. <%= link_to "Create one", new_site_path, class: "link link-primary" %>.</p>
+    </div>
+  <% end %>
+</div>

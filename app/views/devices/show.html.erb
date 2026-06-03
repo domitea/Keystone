@@ -1,0 +1,139 @@
+<div class="mb-6">
+  <%= link_to devices_path, class: "btn btn-ghost btn-sm gap-2" do %>
+    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
+    Back to Devices
+  <% end %>
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+  <!-- Device info + actions -->
+  <div class="lg:col-span-1">
+    <div class="card bg-base-100 shadow">
+      <div class="card-body">
+        <div class="flex items-center justify-between">
+          <h1 class="card-title text-xl"><%= @device.name %></h1>
+          <span class="badge <%= @device.mikrotik? ? 'badge-error' : 'badge-success' %>"><%= @device.device_type %></span>
+        </div>
+
+        <div class="text-sm space-y-2 mt-4">
+          <div>
+            <span class="text-base-content/50">Host:</span>
+            <code class="ml-1"><%= @device.host %></code>
+          </div>
+          <div>
+            <span class="text-base-content/50">Site:</span>
+            <%= link_to @device.site&.name, @device.site, class: "link link-hover ml-1" if @device.site %>
+          </div>
+          <% if @device.device_model %>
+            <div>
+              <span class="text-base-content/50">Model:</span>
+              <span class="ml-1"><%= @device.device_model %></span>
+            </div>
+          <% end %>
+          <% if @device.version %>
+            <div>
+              <span class="text-base-content/50">ROS:</span>
+              <span class="ml-1 font-mono text-xs"><%= @device.version %></span>
+            </div>
+          <% end %>
+          <div>
+            <span class="text-base-content/50">Last seen:</span>
+            <span class="ml-1"><%= @device.last_seen_at&.strftime("%d.%m.%Y %H:%M") || "Never" %></span>
+          </div>
+        </div>
+
+        <div class="card-actions mt-4">
+          <%= link_to "Edit", edit_device_path(@device), class: "btn btn-sm btn-outline" %>
+          <div data-controller="fetch-info">
+            <%= button_to fetch_info_device_path(@device), method: :post, 
+                  class: "btn btn-sm btn-primary", 
+                  data: { turbo_method: :post, fetch_info_target: "button" } do %>
+              <span data-fetch-info-target="spinner" class="hidden loading loading-spinner loading-xs"></span>
+              Fetch Info
+            <% end %>
+          </div>
+          <%= button_to "Delete", @device, method: :delete, 
+                class: "btn btn-sm btn-error btn-outline",
+                data: { turbo_confirm: "Delete #{@device.name}?" } %>
+        </div>
+      </div>
+    </div>
+
+    <!-- System data -->
+    <% if @device.system_data.present? %>
+      <div class="card bg-base-100 shadow mt-4">
+        <div class="card-body">
+          <h2 class="card-title text-lg">System</h2>
+          <div class="stats stats-vertical shadow">
+            <div class="stat">
+              <div class="stat-title">Uptime</div>
+              <div class="stat-value text-lg"><%= @device.system_data["uptime"] %></div>
+            </div>
+            <div class="stat">
+              <div class="stat-title">CPU</div>
+              <div class="stat-value text-lg"><%= @device.system_data["cpu"] %> × <%= @device.system_data["cpu_count"] %></div>
+            </div>
+            <div class="stat">
+              <div class="stat-title">Memory</div>
+              <div class="stat-value text-lg">
+                <%= number_to_human_size(@device.system_data["free_memory"].to_i) %> free
+              </div>
+              <div class="stat-desc">of <%= number_to_human_size(@device.system_data["total_memory"].to_i) %></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    <% end %>
+  </div>
+
+  <!-- Interfaces -->
+  <div class="lg:col-span-2">
+    <div class="card bg-base-100 shadow">
+      <div class="card-body">
+        <h2 class="card-title text-lg">Interfaces</h2>
+
+        <% interfaces = @device.system_data&.dig("interfaces") %>
+        <% if interfaces.present? %>
+          <div class="overflow-x-auto mt-4">
+            <table class="table table-sm">
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  <th>Type</th>
+                  <th>MAC</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                <% interfaces.each do |iface| %>
+                  <tr class="hover">
+                    <td><span class="font-mono text-sm"><%= iface["name"] %></span></td>
+                    <td><span class="badge badge-sm badge-ghost"><%= iface["type"] %></span></td>
+                    <td><code class="text-xs"><%= iface["mac_address"] || "-" %></code></td>
+                    <td>
+                      <% if iface["running"] %>
+                        <span class="badge badge-success badge-sm gap-1">
+                          <span class="w-1.5 h-1.5 rounded-full bg-success-content inline-block"></span> up
+                        </span>
+                      <% elsif iface["disabled"] %>
+                        <span class="badge badge-ghost badge-sm">disabled</span>
+                      <% else %>
+                        <span class="badge badge-warning badge-sm gap-1">
+                          <span class="w-1.5 h-1.5 rounded-full bg-warning-content inline-block"></span> down
+                        </span>
+                      <% end %>
+                    </td>
+                  </tr>
+                <% end %>
+              </tbody>
+            </table>
+          </div>
+        <% else %>
+          <div class="text-center py-8 text-base-content/40">
+            <p>No interface data. Click "Fetch Info" to load from router.</p>
+          </div>
+        <% end %>
+      </div>
+    </div>
+  </div>
+</div>

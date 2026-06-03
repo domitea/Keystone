@@ -1,0 +1,54 @@
+<%= form_with(model: device, class: "card bg-base-100 shadow") do |form| %>
+  <div class="card-body">
+    <h2 class="card-title text-xl mb-4"><%= device.persisted? ? "Edit Device" : "New Device" %></h2>
+
+    <% if device.errors.any? %>
+      <div class="alert alert-error mb-4">
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L4.082 16.5c-.77.833.192 2.5 1.732 2.5z"/></svg>
+        <span><%= pluralize(device.errors.count, "error") %> prohibited this device from being saved</span>
+      </div>
+    <% end %>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div class="form-control">
+        <%= form.label :name, class: "label" do %>
+          <span class="label-text">Name</span>
+        <% end %>
+        <%= form.text_field :name, class: "input input-bordered", placeholder: "Router doma" %>
+      </div>
+
+      <div class="form-control">
+        <%= form.label :host, class: "label" do %>
+          <span class="label-text">Host / IP</span>
+        <% end %>
+        <%= form.text_field :host, class: "input input-bordered", placeholder: "192.168.88.1" %>
+      </div>
+
+      <div class="form-control">
+        <%= form.label :device_type, class: "label" do %>
+          <span class="label-text">Type</span>
+        <% end %>
+        <%= form.select :device_type, Device.device_types.keys.map { |t| [t.humanize, t] }, {}, class: "select select-bordered" %>
+      </div>
+
+      <div class="form-control">
+        <%= form.label :site_id, class: "label" do %>
+          <span class="label-text">Site</span>
+        <% end %>
+        <%= form.collection_select :site_id, Site.all, :id, :name, { include_blank: "Select..." }, class: "select select-bordered" %>
+      </div>
+
+      <div class="form-control md:col-span-2">
+        <%= form.label :credential_id, class: "label" do %>
+          <span class="label-text">Credentials</span>
+        <% end %>
+        <%= form.collection_select :credential_id, Credential.all, :id, :name, { include_blank: "None" }, class: "select select-bordered" %>
+      </div>
+    </div>
+
+    <div class="card-actions justify-end mt-4">
+      <%= link_to "Cancel", devices_path, class: "btn btn-ghost" %>
+      <%= form.submit class: "btn btn-primary" %>
+    </div>
+  </div>
+<% end %>

@@ -1,0 +1,110 @@
+<h1 class="text-2xl font-bold mb-6">Dashboard</h1>
+
+<% if user_signed_in? %>
+  <!-- Stat cards -->
+  <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+    <%= link_to sites_path, class: "card bg-primary text-primary-content shadow hover:shadow-lg transition-shadow" do %>
+      <div class="card-body">
+        <h2 class="card-title text-sm font-medium opacity-80">Sites</h2>
+        <p class="text-3xl font-bold"><%= Site.count %></p>
+      </div>
+    <% end %>
+
+    <%= link_to devices_path, class: "card bg-success text-success-content shadow hover:shadow-lg transition-shadow" do %>
+      <div class="card-body">
+        <h2 class="card-title text-sm font-medium opacity-80">Devices</h2>
+        <p class="text-3xl font-bold"><%= Device.count %></p>
+      </div>
+    <% end %>
+
+    <div class="card bg-info text-info-content shadow">
+      <div class="card-body">
+        <h2 class="card-title text-sm font-medium opacity-80">Networks</h2>
+        <p class="text-3xl font-bold"><%= Network.count %></p>
+      </div>
+    </div>
+
+    <%= link_to links_path, class: "card bg-warning text-warning-content shadow hover:shadow-lg transition-shadow" do %>
+      <div class="card-body">
+        <h2 class="card-title text-sm font-medium opacity-80">Links</h2>
+        <p class="text-3xl font-bold"><%= Link.count %></p>
+      </div>
+    <% end %>
+  </div>
+
+  <!-- Quick actions -->
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+    <div class="card bg-base-100 shadow">
+      <div class="card-body">
+        <h2 class="card-title text-lg">Quick Actions</h2>
+        <div class="join join-vertical mt-2">
+          <%= link_to new_site_path, class: "join-item btn btn-ghost justify-start" do %>
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+            Add Site
+          <% end %>
+          <%= link_to new_device_path, class: "join-item btn btn-ghost justify-start" do %>
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 12h14M12 5l7 7-7 7"/></svg>
+            Add Device
+          <% end %>
+          <%= link_to new_link_path, class: "join-item btn btn-ghost justify-start" do %>
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"/></svg>
+            Add Link
+          <% end %>
+        </div>
+      </div>
+    </div>
+
+    <div class="card bg-base-100 shadow">
+      <div class="card-body">
+        <div class="flex items-center justify-between">
+          <h2 class="card-title text-lg">MikroTik Status</h2>
+          <% if Device.mikrotik.any? %>
+            <%= button_to "Refresh All", fetch_all_devices_path, method: :post, class: "btn btn-sm btn-outline btn-primary" %>
+          <% end %>
+        </div>
+        <% mikrotiks = Device.mikrotik %>
+        <% if mikrotiks.any? %>
+          <div class="overflow-x-auto">
+            <table class="table table-sm">
+              <thead>
+                <tr>
+                  <th>Device</th>
+                  <th>Host</th>
+                  <th>Last Seen</th>
+                </tr>
+              </thead>
+              <tbody>
+                <% mikrotiks.each do |d| %>
+                  <tr>
+                    <td><%= link_to d.name, device_path(d), class: "link link-primary" %></td>
+                    <td><code class="text-xs"><%= d.host %></code></td>
+                    <td><%= d.last_seen_at&.strftime("%d.%m. %H:%M") || "Never" %></td>
+                  </tr>
+                <% end %>
+              </tbody>
+            </table>
+          </div>
+        <% else %>
+          <p class="text-base-content/60 text-sm mt-2">No MikroTik devices added yet.</p>
+        <% end %>
+      </div>
+    </div>
+  </div>
+<% else %>
+  <div class="hero min-h-[80vh]">
+    <div class="hero-content text-center">
+      <div class="max-w-md">
+        <h1 class="text-5xl font-bold">
+          <span class="text-primary">Keys</span><span>tone</span>
+        </h1>
+        <p class="py-6 text-base-content/70">
+          Centralized network device management — MikroTik and Linux routers.
+        </p>
+        <div class="flex gap-4 justify-center">
+          <%= link_to "Sign Up", new_user_registration_path, class: "btn btn-primary" %>
+          <%= link_to "Login", new_user_session_path, class: "btn btn-outline" %>
+        </div>
+      </div>
+    </div>
+  </div>
+<% end %>

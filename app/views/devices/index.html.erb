@@ -1,0 +1,67 @@
+<div class="flex items-center justify-between mb-6">
+  <h1 class="text-2xl font-bold">Devices</h1>
+  <%= link_to "New Device", new_device_path, class: "btn btn-primary" %>
+</div>
+
+<div class="overflow-x-auto bg-base-100 rounded-box shadow">
+  <table class="table">
+    <thead>
+      <tr>
+        <th>Device</th>
+        <th>Type</th>
+        <th>Host</th>
+        <th>Site</th>
+        <th>Last Seen</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      <% @devices.each do |device| %>
+        <tr class="hover">
+          <td>
+            <div class="flex items-center gap-3">
+              <div class="avatar placeholder">
+                <div class="<%= device.mikrotik? ? 'bg-error' : 'bg-success' %> text-neutral-content rounded-btn w-8">
+                  <span class="text-xs font-bold"><%= device.name[0].upcase %></span>
+                </div>
+              </div>
+              <div>
+                <div class="font-bold"><%= device.name %></div>
+                <% if device.device_model %><div class="text-xs text-base-content/50"><%= device.device_model %></div><% end %>
+              </div>
+            </div>
+          </td>
+          <td>
+            <span class="badge <%= device.mikrotik? ? 'badge-error' : 'badge-success' %>"><%= device.device_type %></span>
+          </td>
+          <td><code class="text-xs"><%= device.host %></code></td>
+          <td><%= link_to device.site&.name, device.site, class: "link link-hover" if device.site %></td>
+          <td>
+            <% if device.last_seen_at %>
+              <span class="<%= device.last_seen_at > 1.hour.ago ? 'text-success' : 'text-warning' %>">
+                <%= time_ago_in_words(device.last_seen_at) %> ago
+              </span>
+            <% else %>
+              <span class="text-base-content/30">Never</span>
+            <% end %>
+          </td>
+          <td>
+            <div class="join">
+              <%= link_to "View", device, class: "join-item btn btn-sm btn-ghost" %>
+              <%= link_to "Edit", edit_device_path(device), class: "join-item btn btn-sm btn-ghost" %>
+              <%= button_to "Delete", device, method: :delete, class: "join-item btn btn-sm btn-ghost text-error",
+                    data: { turbo_confirm: "Delete #{device.name}?" } %>
+            </div>
+          </td>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+
+  <% if @devices.empty? %>
+    <div class="text-center py-12 text-base-content/50">
+      <svg xmlns="http://www.w3.org/2000/svg" class="h-12 w-12 mx-auto mb-3 opacity-30" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M5 12h14M12 5l7 7-7 7"/></svg>
+      <p>No devices yet. <%= link_to "Add one", new_device_path, class: "link link-primary" %>.</p>
+    </div>
+  <% end %>
+</div>

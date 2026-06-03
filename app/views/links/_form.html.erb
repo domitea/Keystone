@@ -1,0 +1,41 @@
+<%= form_with(model: link, class: "card bg-base-100 shadow") do |form| %>
+  <div class="card-body">
+    <h2 class="card-title text-xl mb-4"><%= link.persisted? ? "Edit Link" : "New Link" %></h2>
+
+    <% if link.errors.any? %>
+      <div class="alert alert-error mb-4"><%= pluralize(link.errors.count, "error") %></div>
+    <% end %>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div class="form-control">
+        <%= form.label :name, class: "label" do %><span class="label-text">Name</span><% end %>
+        <%= form.text_field :name, class: "input input-bordered", placeholder: "e.g. Home↔Chalupa WG" %>
+      </div>
+
+      <div class="form-control">
+        <%= form.label :link_type, class: "label" do %><span class="label-text">Type</span><% end %>
+        <%= form.select :link_type, Link.link_types.keys.map { |t| [t.humanize, t] }, {}, class: "select select-bordered" %>
+      </div>
+
+      <div class="form-control">
+        <%= form.label :site_a_id, class: "label" do %><span class="label-text">Site A</span><% end %>
+        <%= form.collection_select :site_a_id, Site.all, :id, :name, { include_blank: true }, class: "select select-bordered" %>
+      </div>
+
+      <div class="form-control">
+        <%= form.label :site_b_id, class: "label" do %><span class="label-text">Site B</span><% end %>
+        <%= form.collection_select :site_b_id, Site.all, :id, :name, { include_blank: true }, class: "select select-bordered" %>
+      </div>
+
+      <div class="form-control md:col-span-2">
+        <%= form.label :description, class: "label" do %><span class="label-text">Description</span><% end %>
+        <%= form.text_area :description, class: "textarea textarea-bordered", rows: 2 %>
+      </div>
+    </div>
+
+    <div class="card-actions justify-end mt-4">
+      <%= link_to "Cancel", links_path, class: "btn btn-ghost" %>
+      <%= form.submit class: "btn btn-primary" %>
+    </div>
+  </div>
+<% end %>
