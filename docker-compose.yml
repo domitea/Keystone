@@ -1,0 +1,41 @@
+volumes:
+  pgdata:
+  assets:
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    environment:
+      POSTGRES_USER: cloudkey
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-cloudkey_dev}
+      POSTGRES_DB: cloud_key_production
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cloudkey"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  app:
+    build:
+      context: .
+      args:
+        RUBY_VERSION: "3.1.3"
+    image: keystone:latest
+    pull_policy: build
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      RAILS_ENV: production
+      RAILS_MASTER_KEY: ${RAILS_MASTER_KEY}
+      DB_HOST: postgres
+      DB_USER: cloudkey
+      DB_PASSWORD: ${DB_PASSWORD:-cloudkey_dev}
+      SECRET_KEY_BASE: ${SECRET_KEY_BASE}
+      RAILS_LOG_TO_STDOUT: "true"

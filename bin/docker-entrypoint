@@ -1,13 +1,13 @@
 #!/bin/bash -e
 
-# Enable jemalloc for reduced memory usage and latency.
-if [ -z "${LD_PRELOAD+x}" ] && [ -f /usr/lib/*/libjemalloc.so.2 ]; then
-  export LD_PRELOAD="$(echo /usr/lib/*/libjemalloc.so.2)"
-fi
+# Wait for PostgreSQL
+until pg_isready -h "$DB_HOST" -U "$DB_USER" -d cloud_key_production 2>/dev/null; do
+  echo "⏳ Waiting for PostgreSQL on $DB_HOST..."
+  sleep 2
+done
 
-# If running the rails server then create or migrate existing database
-if [ "${1}" == "./bin/rails" ] && [ "${2}" == "server" ]; then
-  ./bin/rails db:prepare
-fi
+echo "✅ PostgreSQL is up — running migrations..."
+./bin/rails db:migrate
 
-exec "${@}"
+echo "🚀 Starting Keystone..."
+exec "$@"

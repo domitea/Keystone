@@ -35,8 +35,12 @@
         <div class="card-actions mt-4">
           <%= link_to "Edit", edit_device_path(@device), class: "btn btn-sm btn-outline" %>
           <%= link_to "Live Monitor", live_device_path(@device), class: "btn btn-sm btn-success" %>
+          <%= link_to "Metrics", metrics_device_path(@device), class: "btn btn-sm btn-outline" %>
           <%= button_to "Fetch Info", fetch_info_device_path(@device), method: :post,
                 class: "btn btn-sm btn-primary",
+                data: { turbo_method: :post } %>
+          <%= button_to "Sync from Router", sync_from_router_device_path(@device), method: :post,
+                class: "btn btn-sm btn-secondary",
                 data: { turbo_method: :post } %>
           <%= button_to "Delete", @device, method: :delete,
                 class: "btn btn-sm btn-ghost text-error",
@@ -44,6 +48,19 @@
         </div>
       </div>
     </div>
+
+    <!-- Actions -->
+    <% if @device.mikrotik? %>
+      <div class="card bg-base-100 shadow mt-4">
+        <div class="card-body">
+          <h2 class="card-title text-lg mb-3">Router Config</h2>
+          <div class="join join-vertical w-full">
+            <%= link_to "IP Pools", device_pools_path(@device), class: "join-item btn btn-sm btn-ghost justify-start" %>
+            <%= link_to "DHCP Networks", device_dhcp_networks_path(@device), class: "join-item btn btn-sm btn-ghost justify-start" %>
+          </div>
+        </div>
+      </div>
+    <% end %>
 
   <!-- Interfaces -->
   <div class="lg:col-span-2">

@@ -12,8 +12,12 @@ Rails.application.routes.draw do
     member do
       get :live
       get :interfaces_stream, to: "interfaces_stream#stream"
+      get :metrics, to: "devices#metrics"
       post :fetch_info
+      post :sync_from_router
     end
+    resources :pools, controller: "device_pools", only: %i[index create destroy]
+    resources :dhcp_networks, controller: "device_dhcp_networks", only: %i[index create destroy]
   end
   resources :networks
   resources :links

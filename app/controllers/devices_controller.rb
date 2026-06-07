@@ -1,5 +1,5 @@
 class DevicesController < ApplicationController
-  before_action :set_device, only: %i[ show edit update destroy fetch_info live ]
+  before_action :set_device, only: %i[ show edit update destroy fetch_info live sync_from_router metrics ]
 
   # GET /devices
   def index
@@ -86,6 +86,41 @@ class DevicesController < ApplicationController
       fetch_device_info(device)
     end
     redirect_to root_path, notice: "Info refreshed for all MikroTik devices."
+  end
+
+  # POST /devices/1/sync_from_router
+  def sync_from_router
+    @device.fetch_info!  # system + interfaces
+
+    api = build_api(@device)
+
+    # Import IP pools → IpRange records
+    pools = api.ip_pools
+    pools.each do |pool|
+      network = @device.site.networks.find_or_create_by!(name: "Pool: #{pool['name']}")
+      pool["ranges"].to_s.split(",").each do |r|
+        network.ip_ranges.find_or_create_by!(range: r.strip)
+      end
+    end
+
+    # Import DHCP networks → Network records
+    dhcp = api.dhcp_networks
+    dhcp.each do |net|
+      @device.site.networks.find_or_create_by!(name: "DHCP: #{net['address']}")
+    end
+
+    # Import IP addresses → show in system_data
+    addrs = api.ip_addresses
+    @device.update!(system_data: @device.system_data.merge("ip_addresses" => addrs))
+
+    redirect_to @device, notice: "Imported #{pools.size} pools, #{dhcp.size} DHCP networks, #{addrs.size} IP addresses."
+  rescue MikrotikApi::Error => e
+    redirect_to @device, alert: "Sync failed: #{e.message}"
+  end
+
+  # GET /devices/1/metrics
+  def metrics
+    @metrics = @device.device_metrics.recent(200)
   end
 
   private

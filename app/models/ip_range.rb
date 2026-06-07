@@ -1,40 +1,42 @@
-require "ipaddr"
-
 class IpRange < ApplicationRecord
   belongs_to :network
-
   validates :range, presence: true
-  validate :valid_cidr
 
-  def network_addr
-    @network_addr ||= IPAddr.new(range)
+  # CIDR → [first_ip_integer, last_ip_integer]
+  def self.cidr_to_range(cidr)
+    ip_str, prefix = cidr.split("/")
+    prefix = prefix.to_i
+    ip_int = IPAddr.new(ip_str, Socket::AF_INET).to_i
+    mask = (2**32 - 1) ^ (2**(32 - prefix) - 1)
+    network = ip_int & mask
+    broadcast = network | (2**(32 - prefix) - 1)
+    [network, broadcast]
   rescue IPAddr::InvalidAddressError
     nil
   end
 
-  def overlaps?(other)
-    a = network_addr
-    b = other.network_addr
-    return false unless a && b
-    a.include?(b) || b.include?(a)
-  end
-
-  def overlapping_others
-    IpRange.where.not(id: id).select { |r| overlaps?(r) }
-  end
-
+  # Find all overlapping pairs across different sites
   def self.overlapping_pairs
+    ranges = all.to_a
     pairs = []
-    all_ranges = all.to_a
-    all_ranges.combination(2).each { |a, b| pairs << [a, b] if a.overlaps?(b) }
+
+    ranges.each_with_index do |a, i|
+      a_range = cidr_to_range(a.range)
+      next unless a_range
+
+      ranges[(i + 1)..].each do |b|
+        next if a.network&.site_id == b.network&.site_id
+
+        b_range = cidr_to_range(b.range)
+        next unless b_range
+
+        # Check overlap: one range starts before the other ends
+        if a_range[0] <= b_range[1] && b_range[0] <= a_range[1]
+          pairs << [a, b]
+        end
+      end
+    end
+
     pairs
-  end
-
-  private
-
-  def valid_cidr
-    IPAddr.new(range)
-  rescue IPAddr::InvalidAddressError
-    errors.add(:range, "is not a valid CIDR (e.g. 10.0.1.0/24)")
   end
 end

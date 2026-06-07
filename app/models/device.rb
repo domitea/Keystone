@@ -2,15 +2,20 @@ class Device < ApplicationRecord
   belongs_to :site
   belongs_to :credential, optional: true
 
-  enum :device_type, { mikrotik: 0, linux_router: 1, other: 2 }
+  enum :device_type, { mikrotik: 0, linux: 1 }
 
-  validates :name, :host, presence: true
+  scope :mikrotik, -> { where(device_type: :mikrotik) }
 
-  # Fetch system info + interfaces from the device via REST API.
-  # Returns true on success, false on failure.
+  def mikrotik?
+    device_type == "mikrotik"
+  end
+
+  def linux?
+    device_type == "linux"
+  end
+
   def fetch_info!
-    raise "No credential configured" unless credential
-    raise "Not a MikroTik device" unless mikrotik?
+    return unless mikrotik? && credential
 
     api = MikrotikApi.new(
       host: host,
@@ -39,9 +44,5 @@ class Device < ApplicationRecord
       },
       last_seen_at: Time.current
     )
-    true
-  rescue MikrotikApi::Error => e
-    Rails.logger.warn "[Device] fetch_info failed for #{name}: #{e.message}"
-    false
   end
 end
